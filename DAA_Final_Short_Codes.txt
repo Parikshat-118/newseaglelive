@@ -1,0 +1,495 @@
+DAA LAB - FINAL SHORT C++17 PROGRAMS
+All 8 experiments | 14 algorithms
+Compile each .cpp independently. Sample input has no prompts.
+Use valid lab-sized inputs with integer values that fit the types used.
+
+======================================================================
+EXPERIMENT 1: Sorting algorithms
+======================================================================
+Aim: Implement Selection, Insertion, Bubble, Merge and Quick Sort.
+Input: array size followed by elements. All five sort independent copies.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+void selection(vector<int>& a){
+    int n=a.size();
+    for(int i=0;i<n-1;i++){
+        int k=i;
+        for(int j=i+1;j<n;j++) if(a[j]<a[k]) k=j;
+        swap(a[i],a[k]);
+    }
+}
+void insertion(vector<int>& a){
+    for(int i=1;i<(int)a.size();i++){
+        int k=a[i],j=i-1;
+        while(j>=0 && a[j]>k){ a[j+1]=a[j]; j--; }
+        a[j+1]=k;
+    }
+}
+void bubble(vector<int>& a){
+    int n=a.size();
+    for(int i=0;i<n-1;i++){
+        bool flag=false;
+        for(int j=0;j<n-i-1;j++)
+            if(a[j]>a[j+1]){ swap(a[j],a[j+1]); flag=true; }
+        if(!flag) break;
+    }
+}
+void mergeSort(vector<int>& a,int l,int r){
+    if(l>=r) return;
+    int m=l+(r-l)/2;
+    mergeSort(a,l,m); mergeSort(a,m+1,r);
+    vector<int> t;
+    int i=l,j=m+1;
+    while(i<=m && j<=r) t.push_back(a[i]<=a[j]?a[i++]:a[j++]);
+    while(i<=m) t.push_back(a[i++]);
+    while(j<=r) t.push_back(a[j++]);
+    for(int k=0;k<(int)t.size();k++) a[l+k]=t[k];
+}
+void quickSort(vector<int>& a,int l,int r){
+    if(l>=r) return;
+    int p=a[r],i=l;
+    for(int j=l;j<r;j++) if(a[j]<p) swap(a[i++],a[j]);
+    swap(a[i],a[r]);
+    quickSort(a,l,i-1); quickSort(a,i+1,r);
+}
+void print(string s,const vector<int>& a){
+    cout<<s<<": ";
+    for(int x:a) cout<<x<<" ";
+    cout<<endl;
+}
+int main(){
+    int n; if(!(cin>>n) || n<0) return 0;
+    vector<int> a(n),b;
+    for(int &x:a) cin>>x;
+    b=a; selection(b); print("Selection",b);
+    b=a; insertion(b); print("Insertion",b);
+    b=a; bubble(b); print("Bubble",b);
+    b=a; mergeSort(b,0,n-1); print("Merge",b);
+    b=a; quickSort(b,0,n-1); print("Quick",b);
+}
+
+SAMPLE INPUT
+5
+64 25 12 22 11
+
+SAMPLE OUTPUT (verified)
+Selection: 11 12 22 25 64
+Insertion: 11 12 22 25 64
+Bubble: 11 12 22 25 64
+Merge: 11 12 22 25 64
+Quick: 11 12 22 25 64
+
+COMPLEXITY
+Selection: best/average/worst O(n^2). Insertion and optimized Bubble: best O(n), average/worst O(n^2). Merge: O(n log n) in all cases. Quick: best/average O(n log n), worst O(n^2).
+
+======================================================================
+EXPERIMENT 2: Linear and Binary Search
+======================================================================
+Aim: Search an array using both algorithms.
+Input: array size, elements, search key. Outputs zero-based indices; binary search returns index in sorted array; -1 means not found.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+int linear(const vector<int>& a,int key){
+    for(int i=0;i<(int)a.size();i++) if(a[i]==key) return i;
+    return -1;
+}
+int binary(const vector<int>& a,int key){
+    int l=0,r=(int)a.size()-1;
+    while(l<=r){
+        int m=l+(r-l)/2;
+        if(a[m]==key) return m;
+        if(a[m]<key) l=m+1;
+        else r=m-1;
+    }
+    return -1;
+}
+int main(){
+    int n,key; if(!(cin>>n) || n<0) return 0;
+    vector<int> a(n);
+    for(int &x:a) cin>>x;
+    cin>>key;
+    cout<<"Linear Search: "<<linear(a,key)<<endl;
+    sort(a.begin(),a.end());
+    cout<<"Binary Search: "<<binary(a,key)<<endl;
+}
+
+SAMPLE INPUT
+5
+10 20 30 40 50
+30
+
+SAMPLE OUTPUT (verified)
+Linear Search: 2
+Binary Search: 2
+
+COMPLEXITY
+Linear: best O(1), average/worst O(n). Binary: best O(1), average/worst O(log n); sorting preprocessing O(n log n).
+
+======================================================================
+EXPERIMENT 3: Matrix Chain Multiplication and Strassen
+======================================================================
+Aim: Find optimal matrix multiplication order and multiply square matrices.
+Input: number of matrices, n+1 positive dimensions; then square matrix order and both matrices. Strassen zero-pads to a power of two.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+using M=vector<vector<ll>>;
+void order(vector<vector<int>>& s,int i,int j){
+    if(i==j){ cout<<"A"<<i; return; }
+    cout<<"("; order(s,i,s[i][j]);
+    cout<<" x "; order(s,s[i][j]+1,j); cout<<")";
+}
+void mcm(){
+    int n; cin>>n;
+    if(n<=0) return;
+    vector<ll> p(n+1);
+    for(auto &x:p) cin>>x;
+    M dp(n+1,vector<ll>(n+1));
+    vector<vector<int>> s(n+1,vector<int>(n+1));
+    for(int l=2;l<=n;l++)
+        for(int i=1;i+l-1<=n;i++){
+            int j=i+l-1; dp[i][j]=LLONG_MAX;
+            for(int k=i;k<j;k++){
+                ll c=dp[i][k]+dp[k+1][j]+p[i-1]*p[k]*p[j];
+                if(c<dp[i][j]) dp[i][j]=c,s[i][j]=k;
+            }
+        }
+    cout<<"Minimum cost: "<<dp[1][n]<<"\nOrder: ";
+    order(s,1,n); cout<<endl;
+}
+M add(M a,const M& b,int sign=1){
+    int n=a.size();
+    for(int i=0;i<n;i++) for(int j=0;j<n;j++) a[i][j]+=sign*b[i][j];
+    return a;
+}
+M strassen(const M& A,const M& B){
+    int n=A.size(),k=n/2;
+    if(n==1) return {{A[0][0]*B[0][0]}};
+    M a(k,vector<ll>(k)),b=a,c=a,d=a,e=a,f=a,g=a,h=a;
+    for(int i=0;i<k;i++) for(int j=0;j<k;j++){
+        a[i][j]=A[i][j]; b[i][j]=A[i][j+k];
+        c[i][j]=A[i+k][j]; d[i][j]=A[i+k][j+k];
+        e[i][j]=B[i][j]; f[i][j]=B[i][j+k];
+        g[i][j]=B[i+k][j]; h[i][j]=B[i+k][j+k];
+    }
+    M p=strassen(add(a,d),add(e,h));
+    M q=strassen(add(c,d),e);
+    M r=strassen(a,add(f,h,-1));
+    M s=strassen(d,add(g,e,-1));
+    M t=strassen(add(a,b),h);
+    M u=strassen(add(c,a,-1),add(e,f));
+    M v=strassen(add(b,d,-1),add(g,h));
+    M C(n,vector<ll>(n));
+    for(int i=0;i<k;i++) for(int j=0;j<k;j++){
+        C[i][j]=p[i][j]+s[i][j]-t[i][j]+v[i][j];
+        C[i][j+k]=r[i][j]+t[i][j];
+        C[i+k][j]=q[i][j]+s[i][j];
+        C[i+k][j+k]=p[i][j]-q[i][j]+r[i][j]+u[i][j];
+    }
+    return C;
+}
+int main(){
+    mcm();
+    int n,k=1; if(!(cin>>n) || n<=0) return 0;
+    while(k<n) k*=2;
+    M A(k,vector<ll>(k)),B=A;
+    for(int i=0;i<n;i++) for(int j=0;j<n;j++) cin>>A[i][j];
+    for(int i=0;i<n;i++) for(int j=0;j<n;j++) cin>>B[i][j];
+    M C=strassen(A,B);
+    cout<<"Product:\n";
+    for(int i=0;i<n;i++){
+        for(int j=0;j<n;j++) cout<<C[i][j]<<" ";
+        cout<<endl;
+    }
+}
+
+SAMPLE INPUT
+4
+40 20 30 10 30
+2
+1 2
+3 4
+5 6
+7 8
+
+SAMPLE OUTPUT (verified)
+Minimum cost: 26000
+Order: ((A1 x (A2 x A3)) x A4)
+Product:
+19 22
+43 50
+
+COMPLEXITY
+MCM: O(n^3) time, O(n^2) space (n matrices). Strassen: O(n^log2(7)) = O(n^2.807...) time, O(n^2) space (matrix order n).
+
+======================================================================
+EXPERIMENT 4: Longest Common Subsequence
+======================================================================
+Aim: Find LCS length and one actual subsequence.
+Input: two strings on separate lines.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+int main(){
+    string a,b,s;
+    getline(cin,a); getline(cin,b);
+    int m=a.size(),n=b.size();
+    vector<vector<int>> dp(m+1,vector<int>(n+1));
+    for(int i=1;i<=m;i++) for(int j=1;j<=n;j++)
+        dp[i][j]=a[i-1]==b[j-1]?1+dp[i-1][j-1]:max(dp[i-1][j],dp[i][j-1]);
+    int i=m,j=n;
+    while(i && j){
+        if(a[i-1]==b[j-1]){ s+=a[--i]; j--; }
+        else if(dp[i-1][j]>=dp[i][j-1]) i--;
+        else j--;
+    }
+    reverse(s.begin(),s.end());
+    cout<<"Length: "<<dp[m][n]<<"\nLCS: "<<s<<endl;
+}
+
+SAMPLE INPUT
+AGGTAB
+GXTXAYB
+
+SAMPLE OUTPUT (verified)
+Length: 4
+LCS: GTAB
+
+COMPLEXITY
+O(m*n) time and space for the DP table.
+
+======================================================================
+EXPERIMENT 5: Optimal Binary Search Tree
+======================================================================
+Aim: Find minimum weighted search cost, root and tree structure.
+Input: number of keys, distinct increasing keys, non-negative successful-search frequencies. Tree format: root(left,right), - means empty.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+int main(){
+    int n; if(!(cin>>n) || n<=0) return 0;
+    vector<int> a(n);
+    vector<long long> f(n),sum(n+1);
+    for(int &x:a) cin>>x;
+    for(int i=0;i<n;i++){ cin>>f[i]; sum[i+1]=sum[i]+f[i]; }
+    vector<vector<long long>> dp(n,vector<long long>(n));
+    vector<vector<int>> root(n,vector<int>(n));
+    for(int l=1;l<=n;l++) for(int i=0;i+l<=n;i++){
+        int j=i+l-1; dp[i][j]=LLONG_MAX;
+        for(int k=i;k<=j;k++){
+            long long c=(k>i?dp[i][k-1]:0)+(k<j?dp[k+1][j]:0)+sum[j+1]-sum[i];
+            if(c<dp[i][j]) dp[i][j]=c,root[i][j]=k;
+        }
+    }
+    cout<<"Minimum cost: "<<dp[0][n-1]<<"\nRoot: "<<a[root[0][n-1]];
+    function<void(int,int)> print=[&](int i,int j){
+        if(i>j){ cout<<"-"; return; }
+        int k=root[i][j]; cout<<a[k]<<"(";
+        print(i,k-1); cout<<","; print(k+1,j); cout<<")";
+    };
+    cout<<"\nTree: "; print(0,n-1); cout<<endl;
+}
+
+SAMPLE INPUT
+3
+10 20 30
+34 8 50
+
+SAMPLE OUTPUT (verified)
+Minimum cost: 142
+Root: 30
+Tree: 30(10(-,20(-,-)),-)
+
+COMPLEXITY
+O(n^3) time, O(n^2) space.
+
+======================================================================
+EXPERIMENT 6: Huffman Coding
+======================================================================
+Aim: Build Huffman codes and encode input text.
+Input: one line of text. k = number of distinct characters; n = text length.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+struct Node{ char ch; int l,r; };
+int main(){
+    string s; getline(cin,s);
+    if(s.empty()) return 0;
+    map<char,int> f;
+    map<char,string> code;
+    for(char c:s) f[c]++;
+    vector<Node> t;
+    using P=pair<int,int>;
+    priority_queue<P,vector<P>,greater<P>> pq;
+    for(auto [c,w]:f){
+        pq.push({w,(int)t.size()}); t.push_back({c,-1,-1});
+    }
+    while(pq.size()>1){
+        auto [x,a]=pq.top(); pq.pop();
+        auto [y,b]=pq.top(); pq.pop();
+        pq.push({x+y,(int)t.size()}); t.push_back({'\0',a,b});
+    }
+    function<void(int,string)> dfs=[&](int i,string p){
+        if(t[i].l==-1){ code[t[i].ch]=p.empty()?"0":p; return; }
+        dfs(t[i].l,p+"0"); dfs(t[i].r,p+"1");
+    };
+    dfs(pq.top().second,"");
+    for(auto [c,p]:code) cout<<c<<": "<<p<<endl;
+    cout<<"Encoded: ";
+    for(char c:s) cout<<code[c];
+    cout<<endl;
+}
+
+SAMPLE INPUT
+aaabbc
+
+SAMPLE OUTPUT (verified)
+a: 0
+b: 11
+c: 10
+Encoded: 000111110
+
+COMPLEXITY
+Tree construction: O(k log k) time, O(k) tree space; frequency counting O(n log(k+1)). Code generation and encoding additionally depend on code lengths.
+
+======================================================================
+EXPERIMENT 7: Dijkstra Delivery Route Optimization
+======================================================================
+Aim: Find shortest distances and routes from a source.
+Input: vertices and edges, each undirected edge u v weight, then source (0-based). Non-negative weights only. Not a multi-stop traveling salesman tour.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+int main(){
+    int n,e,s; if(!(cin>>n>>e) || n<=0 || e<0) return 0;
+    vector<vector<pair<int,int>>> g(n);
+    while(e--){
+        int u,v,w; cin>>u>>v>>w;
+        if(w<0 || u<0 || v<0 || u>=n || v>=n) return 0;
+        g[u].push_back({v,w}); g[v].push_back({u,w});
+    }
+    cin>>s; if(s<0 || s>=n) return 0;
+    vector<long long> d(n,LLONG_MAX);
+    vector<int> p(n,-1);
+    using P=pair<long long,int>;
+    priority_queue<P,vector<P>,greater<P>> q;
+    d[s]=0; q.push({0,s});
+    while(!q.empty()){
+        auto [cost,u]=q.top(); q.pop();
+        if(cost!=d[u]) continue;
+        for(auto [v,w]:g[u]) if(cost+w<d[v]){
+            d[v]=cost+w; p[v]=u; q.push({d[v],v});
+        }
+    }
+    for(int i=0;i<n;i++){
+        cout<<i<<": ";
+        if(d[i]==LLONG_MAX){ cout<<"Unreachable\n"; continue; }
+        cout<<d[i]<<", Route: ";
+        vector<int> path;
+        for(int j=i;j!=-1;j=p[j]) path.push_back(j);
+        reverse(path.begin(),path.end());
+        for(int j=0;j<(int)path.size();j++) cout<<(j?" -> ":"")<<path[j];
+        cout<<endl;
+    }
+}
+
+SAMPLE INPUT
+4 4
+0 1 4
+0 2 1
+2 1 2
+1 3 1
+0
+
+SAMPLE OUTPUT (verified)
+0: 0, Route: 0
+1: 3, Route: 0 -> 2 -> 1
+2: 1, Route: 0 -> 2
+3: 4, Route: 0 -> 2 -> 1 -> 3
+
+COMPLEXITY
+O((V+E) log V) shortest-path time for simple graphs; O(V+E) space. Printing all paths may take O(V^2) time.
+
+======================================================================
+EXPERIMENT 8: Rabin-Karp and KMP
+======================================================================
+Aim: Find exact matching phrases and count occurrences.
+Input: document text and pattern on separate lines. Case-sensitive, exact matching; not semantic plagiarism detection.
+
+C++ CODE
+
+#include <bits/stdc++.h>
+using namespace std;
+vector<int> rk(const string& t,const string& p){
+    int n=t.size(),m=p.size();
+    vector<int> a;
+    if(!m || m>n) return a;
+    long long q=1000000007,h=1,x=0,y=0;
+    for(int i=0;i<m;i++){
+        x=(256*x+(unsigned char)p[i])%q;
+        y=(256*y+(unsigned char)t[i])%q;
+        if(i<m-1) h=h*256%q;
+    }
+    for(int i=0;i<=n-m;i++){
+        if(x==y && t.compare(i,m,p)==0) a.push_back(i);
+        if(i<n-m) y=((y-(unsigned char)t[i]*h%q+q)%q*256+(unsigned char)t[i+m])%q;
+    }
+    return a;
+}
+vector<int> kmp(const string& t,const string& p){
+    int n=t.size(),m=p.size();
+    vector<int> a;
+    if(!m || m>n) return a;
+    vector<int> lps(m);
+    for(int i=1,j=0;i<m;){
+        if(p[i]==p[j]) lps[i++]=++j;
+        else if(j) j=lps[j-1];
+        else i++;
+    }
+    for(int i=0,j=0;i<n;){
+        if(t[i]==p[j]) i++,j++;
+        else if(j) j=lps[j-1];
+        else i++;
+        if(j==m){ a.push_back(i-j); j=lps[j-1]; }
+    }
+    return a;
+}
+void print(string s,const vector<int>& a){
+    cout<<s<<": ";
+    for(int x:a) cout<<x<<" ";
+    cout<<"\nMatches: "<<a.size()<<endl;
+}
+int main(){
+    string t,p; getline(cin,t); getline(cin,p);
+    print("Rabin-Karp",rk(t,p)); print("KMP",kmp(t,p));
+}
+
+SAMPLE INPUT
+data science and data analysis
+data
+
+SAMPLE OUTPUT (verified)
+Rabin-Karp: 0 17
+Matches: 2
+KMP: 0 17
+Matches: 2
+
+COMPLEXITY
+Rabin-Karp: average O(n+m) assuming few costly verifications, worst O(n*m), O(1) auxiliary space. KMP: O(n+m) time, O(m) auxiliary space. Excludes result storage.
